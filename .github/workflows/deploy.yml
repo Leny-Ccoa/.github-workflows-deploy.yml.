@@ -6,6 +6,9 @@ on:
   push:
     branches: [ main ]
 
+permissions:
+  contents: write
+
 jobs:
   test:
     name: Ejecutar Pruebas (CI)
@@ -19,23 +22,27 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Instalar dependencias
+        run: npm install
+
       - name: Correr pruebas
-        run: echo "Pruebas automatizadas ejecutadas con éxito"
+        run: npm test
 
   deploy:
-    name: Desplegar a Servidor Ubuntu (CD)
+    name: Desplegar a Servidor Web (CD)
     needs: test
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
+    env:
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+      SSH_USER: ${{ secrets.SSH_USER }}
+      SSH_KEY: ${{ secrets.SSH_KEY }}
     steps:
       - name: Descargar código
         uses: actions/checkout@v4
 
-      - name: Subir archivos por SSH (SCP)
-        uses: appleboy/scp-action@v0.1.7
+      - name: Publicar aplicación web
+        uses: peaceiris/actions-gh-pages@v4
         with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USER }}
-          key: ${{ secrets.SSH_KEY }}
-          source: "."
-          target: "/var/www/html"
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: .
